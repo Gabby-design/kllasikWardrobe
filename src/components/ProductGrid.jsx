@@ -5,6 +5,8 @@ import { Heart, Plus, ArrowRight, Sparkles, ChevronLeft, ChevronRight } from 'lu
 import Link from 'next/link';
 import { useWishlistStore } from '../store/wishlistStore';
 import toast from 'react-hot-toast';
+import { getEffectivePrice } from '../lib/discounts';
+import { DiscountCountdown } from './DiscountCountdown';
 
 function CardImageDisplay({ 
   images = [], 
@@ -13,6 +15,7 @@ function CardImageDisplay({
   onOpenDetails, 
   isSoldOut, 
   tagText, 
+  discountBadge = null,
   isFavorited, 
   onToggleWishlist 
 }) {
@@ -26,12 +29,16 @@ function CardImageDisplay({
       className="relative w-full aspect-[4/5] rounded-[20px] bg-[#EDEDEF] overflow-hidden select-none group/card cursor-pointer"
       onClick={onOpenDetails}
     >
-      {/* Top-Left: Small tag pill */}
-      {tagText && (
+      {/* Top-Left: Discount badge or tag pill */}
+      {discountBadge ? (
+        <span className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 bg-[#7C3AED] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-xs z-20 pointer-events-none select-none">
+          {discountBadge}
+        </span>
+      ) : tagText ? (
         <span className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 bg-[#111111] text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full shadow-xs z-20 pointer-events-none select-none">
           {tagText}
         </span>
-      )}
+      ) : null}
 
       {/* Top-Right: Circular white heart (wishlist) button */}
       <button
@@ -106,6 +113,8 @@ function CardImageDisplay({
 
 export function ProductGrid({
   filteredProducts,
+  storeDiscount = null,
+  onDiscountExpire,
   selectedCategory,
   setSelectedCategory,
   setSelectedPrice,
@@ -295,6 +304,7 @@ export function ProductGrid({
               const currentColor = getSelectedColor ? getSelectedColor(product) : product.colors?.[0]?.name;
               const isFavorited = Array.isArray(wishlist) && wishlist.some((item) => item.id === product.id);
               const tagText = product.tag || (product.category === 'Executive' ? 'Exclusive' : 'New Arrival');
+              const pricing = getEffectivePrice(product, storeDiscount);
 
               const handleOpenDetails = () => {
                 if (setQuickViewProduct) {
@@ -320,6 +330,7 @@ export function ProductGrid({
                       selectedImage={currentImage}
                       title={product.title}
                       tagText={tagText}
+                      discountBadge={pricing.isDiscounted ? pricing.badgeText : null}
                       isSoldOut={product.stock <= 0}
                       isFavorited={isFavorited}
                       onToggleWishlist={(e) => handleToggleWishlist(product, e)}
@@ -438,10 +449,31 @@ export function ProductGrid({
                     </div>
 
                     {/* Row with Price in bold on the left and Small Round Purple "+" Add-to-Bag Button on the right */}
-                    <div className="flex items-center justify-between">
-                      <span className="font-sans text-sm sm:text-base font-bold text-[#111111]">
-                        {formatPrice(product.price)}
-                      </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        {pricing.isDiscounted ? (
+                          <div className="flex flex-col">
+                            <div className="flex items-baseline gap-1.5 flex-wrap">
+                              <span className="font-sans text-sm sm:text-base font-bold text-[#7C3AED]">
+                                {formatPrice(pricing.finalPrice)}
+                              </span>
+                              <span className="font-sans text-xs sm:text-sm font-medium text-gray-500 line-through decoration-red-500 decoration-2">
+                                {formatPrice(pricing.originalPrice)}
+                              </span>
+                            </div>
+                            <DiscountCountdown
+                              endsAt={pricing.endsAt}
+                              compact
+                              onExpire={onDiscountExpire}
+                              className="text-[#6D28D9] mt-0.5"
+                            />
+                          </div>
+                        ) : (
+                          <span className="font-sans text-sm sm:text-base font-bold text-[#111111]">
+                            {formatPrice(product.price)}
+                          </span>
+                        )}
+                      </div>
 
                       <button
                         type="button"

@@ -11,10 +11,14 @@ import { WishlistDrawer } from '../../../src/components/WishlistDrawer';
 import { BottomNav } from '../../../src/components/BottomNav';
 import { subscribeToProductChanges } from '../../../src/utils/productSync';
 import { TikTokVideoModal, TikTokIcon } from '../../../src/components/TikTokVideoModal';
+import { getEffectivePrice } from '../../../src/lib/discounts';
+import { DiscountCountdown } from '../../../src/components/DiscountCountdown';
 import toast from 'react-hot-toast';
 
-export default function ProductPageClient({ initialProduct }) {
+export default function ProductPageClient({ initialProduct, initialStoreDiscount = null }) {
   const [product, setProduct] = useState(initialProduct);
+  const [storeDiscount, setStoreDiscount] = useState(initialStoreDiscount);
+  const [, setDiscountTick] = useState(0);
   const [isRemoved, setIsRemoved] = useState(false);
   const [selectedColor, setSelectedColor] = useState(() => {
     return initialProduct?.colors?.[0]?.name || initialProduct?.colors?.[0] || 'Standard';
@@ -52,6 +56,9 @@ export default function ProductPageClient({ initialProduct }) {
         }
       } else if (event?.productId === initialProduct.id || event?.product?.id === initialProduct.id) {
         syncProduct();
+      }
+      if (event && event.storeDiscount !== undefined) {
+        setStoreDiscount(event.storeDiscount);
       }
     });
 
@@ -158,27 +165,56 @@ export default function ProductPageClient({ initialProduct }) {
             </div>
 
             {/* Price & Stock Indicator */}
-            <div className="flex flex-wrap items-center gap-3 mb-4">
-              <div className="text-2xl sm:text-3xl font-bold text-[#111111]">
-                ₦{Number(product.price).toLocaleString()}
-              </div>
+            {(() => {
+              const pricing = getEffectivePrice(product, storeDiscount);
+              return (
+                <div className="space-y-2 mb-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    {pricing.isDiscounted ? (
+                      <div className="flex items-baseline gap-3 flex-wrap">
+                        <span className="text-2xl sm:text-3xl font-bold text-[#7C3AED]">
+                          ₦{pricing.finalPrice.toLocaleString()}
+                        </span>
+                        <span className="text-lg sm:text-xl text-gray-500 line-through decoration-red-500 decoration-2 font-medium">
+                          ₦{pricing.originalPrice.toLocaleString()}
+                        </span>
+                        <span className="bg-[#EDE9FE] text-[#6D28D9] text-xs font-bold px-3 py-1 rounded-full">
+                          {pricing.badgeText}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="text-2xl sm:text-3xl font-bold text-[#111111]">
+                        ₦{Number(product.price).toLocaleString()}
+                      </div>
+                    )}
 
-              {product.stock === 1 ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
-                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                  <span>Only 1 remaining — order soon</span>
-                </span>
-              ) : product.stock !== undefined && product.stock > 1 ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-3 py-1 rounded-full">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span>{product.stock} available in stock</span>
-                </span>
-              ) : product.stock === 0 ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-500 bg-gray-100 border border-black/[0.04] px-3 py-1 rounded-full">
-                  <span>Sold Out</span>
-                </span>
-              ) : null}
-            </div>
+                    {product.stock === 1 ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
+                        <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                        <span>Only 1 remaining — order soon</span>
+                      </span>
+                    ) : product.stock !== undefined && product.stock > 1 ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-3 py-1 rounded-full">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        <span>{product.stock} available in stock</span>
+                      </span>
+                    ) : product.stock === 0 ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-500 bg-gray-100 border border-black/[0.04] px-3 py-1 rounded-full">
+                        <span>Sold Out</span>
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {pricing.isDiscounted && pricing.endsAt && (
+                    <DiscountCountdown
+                      endsAt={pricing.endsAt}
+                      onExpire={() => setDiscountTick((t) => t + 1)}
+                      className="bg-[#EDE9FE]/70 text-[#6D28D9] px-3 py-1 rounded-full w-fit"
+                    />
+                  )}
+                </div>
+              );
+            })()}
             
             {/* Description */}
             <p className="font-sans text-gray-600 leading-relaxed text-xs sm:text-sm mb-6 pb-6 border-b border-black/[0.04]">
@@ -204,6 +240,7 @@ export default function ProductPageClient({ initialProduct }) {
             {/* Add To Cart & Quantity Section */}
             <AddToCartSection 
               product={product} 
+              storeDiscount={storeDiscount}
               selectedColor={selectedColor}
               setSelectedColor={setSelectedColor}
               onSelectImage={setSelectedImage}

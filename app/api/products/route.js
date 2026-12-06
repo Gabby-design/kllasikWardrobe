@@ -4,7 +4,8 @@ import { cookies } from 'next/headers.js';
 import { 
   getAuthoritativeProducts, 
   saveAuthoritativeProduct, 
-  deleteAuthoritativeProduct 
+  deleteAuthoritativeProduct,
+  getStoreDiscount
 } from '../../../src/lib/db.js';
 
 export const dynamic = 'force-dynamic';
@@ -44,7 +45,10 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get('category');
 
-    let products = await getAuthoritativeProducts();
+    let [products, storeDiscount] = await Promise.all([
+      getAuthoritativeProducts(),
+      getStoreDiscount()
+    ]);
 
     if (category && category !== 'ALL' && category !== 'All') {
       products = products.filter(
@@ -55,6 +59,7 @@ export async function GET(request) {
     return NextResponse.json({
       success: true,
       products,
+      storeDiscount,
       count: products.length
     }, {
       headers: NO_CACHE_HEADERS

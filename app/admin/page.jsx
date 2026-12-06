@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { checkAdminSession } from '../actions/adminAuth';
 import { verifyAdminPassphrase, createAdminSessionToken } from '../../src/lib/auth';
 import { createAdminClient } from '../../utils/supabase/admin';
-import { getAuthoritativeProducts } from '../../src/lib/db';
+import { getAuthoritativeProducts, getInitialSeedProducts, getStoreDiscount } from '../../src/lib/db';
 import { getAnalyticsMetrics } from '../../src/lib/analytics';
 import { AdminDashboard } from '../../src/components/admin/AdminDashboard';
 import { AdminLoginForm } from '../../src/components/admin/AdminLoginForm';
@@ -43,6 +43,13 @@ export default async function AdminPage({ searchParams }) {
     console.warn('Authoritative products query notice:', err.message);
   }
 
+  // Fallback to catalog seed if database is unreachable or returns empty
+  if (!products || products.length === 0) {
+    try {
+      products = getInitialSeedProducts();
+    } catch {}
+  }
+
   // Load orders (with graceful fallback if Supabase is offline)
   let orders = [];
   try {
@@ -59,6 +66,14 @@ export default async function AdminPage({ searchParams }) {
     }
   } catch (err) {
     console.warn('Orders query notice:', err.message);
+  }
+
+  // Load storewide discount configuration
+  let initialStoreDiscount = null;
+  try {
+    initialStoreDiscount = await getStoreDiscount();
+  } catch (err) {
+    console.warn('Store discount query notice:', err.message);
   }
 
   // Load initial analytics metrics
@@ -79,6 +94,7 @@ export default async function AdminPage({ searchParams }) {
     <AdminDashboard
       initialProducts={products}
       initialOrders={orders}
+      initialStoreDiscount={initialStoreDiscount}
       isDatabaseConfigured={isDbConfigured}
       initialAnalytics={initialAnalytics}
       initialAnalyticsError={initialAnalyticsError}

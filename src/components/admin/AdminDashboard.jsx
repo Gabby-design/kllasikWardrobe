@@ -40,8 +40,19 @@ import {
   Smartphone,
   Monitor,
   Tablet,
+  TrendingUp,
+  Percent,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SalesInventoryTab } from './SalesInventoryTab';
+import { StoreDiscountPanel } from './StoreDiscountPanel';
+import { ProductDiscountManager } from './ProductDiscountManager';
+import {
+  ProductDiscountFields,
+  createDiscountFormState,
+  serializeDiscountFormState,
+} from './ProductDiscountFields';
+import { getEffectivePrice, getDiscountStatus } from '../../lib/discounts.js';
 import { createProductAction, deleteProductAction, updateProductAction, resetCatalogAction, repairImagesAction } from '../../../app/actions/adminProducts';
 import { getLiveAnalyticsAction } from '../../../app/actions/adminAnalytics';
 import { logoutAdmin } from '../../../app/actions/adminAuth';
@@ -57,13 +68,16 @@ import { TikTokIcon } from '../TikTokVideoModal';
 export function AdminDashboard({
   initialProducts,
   initialOrders,
+  initialStoreDiscount = null,
   isDatabaseConfigured = true,
   initialAnalytics = null,
   initialAnalyticsError = null,
 }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState('new-product'); // 'new-product' | 'catalog' | 'orders' | 'analytics'
+  const [activeTab, setActiveTab] = useState('new-product'); // 'new-product' | 'catalog' | 'discounts' | 'sales-inventory' | 'orders' | 'analytics'
   const [products, setProducts] = useState(initialProducts || []);
+  const [storeDiscount, setStoreDiscount] = useState(initialStoreDiscount);
+  const [discountEditorScope, setDiscountEditorScope] = useState('products'); // 'products' | 'all'
   const [orders, setOrders] = useState(initialOrders || []);
   const [loading, setLoading] = useState(false);
   const [manualSyncing, setManualSyncing] = useState(false);
@@ -111,6 +125,20 @@ export function AdminDashboard({
     return () => clearInterval(intervalId);
   }, [activeTab]);
 
+  // If products are empty on initial mount, fetch from /api/products
+  useEffect(() => {
+    if ((!products || products.length === 0) && typeof window !== 'undefined') {
+      fetch(`/api/products?t=${Date.now()}`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (data && Array.isArray(data.products) && data.products.length > 0) {
+            setProducts(data.products);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [products]);
+
   // Auto-Save & Synchronization State
   const [autoSaveStatus, setAutoSaveStatus] = useState('idle'); // 'saving' | 'saved' | 'idle'
   const [lastSavedTime, setLastSavedTime] = useState(null);
@@ -143,6 +171,9 @@ export function AdminDashboard({
         const data = await res.json();
         if (data && Array.isArray(data.products)) {
           setProducts(data.products);
+          if (data.storeDiscount !== undefined) {
+            setStoreDiscount(data.storeDiscount);
+          }
           toast.success(`Refreshed ${data.products.length} products from database!`, { duration: 3000 });
         }
       }
@@ -240,6 +271,9 @@ export function AdminDashboard({
       if (liveList && liveList.length > 0) {
         setProducts(liveList);
       }
+      if (eventOrData && !Array.isArray(eventOrData) && eventOrData.storeDiscount !== undefined) {
+        setStoreDiscount(eventOrData.storeDiscount);
+      }
     });
 
     return () => unsubscribe();
@@ -268,6 +302,7 @@ export function AdminDashboard({
   const [isDraggingEditPhoto, setIsDraggingEditPhoto] = useState(false);
   const [editDescription, setEditDescription] = useState('');
   const [editTiktokUrl, setEditTiktokUrl] = useState('');
+  const [editDiscountState, setEditDiscountState] = useState(() => createDiscountFormState(null));
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [uploadingEditGallery, setUploadingEditGallery] = useState(false);
@@ -314,6 +349,7 @@ export function AdminDashboard({
   const [addFormColorHexText, setAddFormColorHexText] = useState('#111111');
   const [addFormLastValidHex, setAddFormLastValidHex] = useState('#111111');
   const [addFormColorImage, setAddFormColorImage] = useState('');
+  const [newDiscountState, setNewDiscountState] = useState(() => createDiscountFormState(null));
   
   // New Product Images State (Tracked with upload status & retry capabilities)
   const [newProductImages, setNewProductImages] = useState([
@@ -1196,6 +1232,7 @@ export function AdminDashboard({
       : (product.image ? [product.image] : []);
     setEditDescription(product.description || '');
     setEditTiktokUrl(product.tiktokUrl || '');
+    setEditDiscountState(createDiscountFormState(product.discount || null));
 
     // Check for any legacy data: or blob: images and map to editImageItems with status
     const initialInvalid = [];
@@ -1610,6 +1647,14 @@ export function AdminDashboard({
       });
     }
 
+    let parsedEditDiscount = null;
+    try {
+      parsedEditDiscount = serializeDiscountFormState(editDiscountState, Number(editPrice));
+    } catch (discErr) {
+      toast.error(discErr.message);
+      return;
+    }
+
     setSavingEdit(true);
 
     const finalGallery = editImageItems.map((item) => item.finalUrl);
@@ -1632,6 +1677,7 @@ export function AdminDashboard({
       gallery: finalGallery,
       description: editDescription,
       tiktokUrl: editTiktokUrl?.trim() || null,
+      discount: parsedEditDiscount,
       isCustom: editingProduct.isCustom !== undefined ? editingProduct.isCustom : true,
     };
 
@@ -1709,6 +1755,14 @@ export function AdminDashboard({
       });
     }
 
+    let parsedNewDiscount = null;
+    try {
+      parsedNewDiscount = serializeDiscountFormState(newDiscountState, Number(price));
+    } catch (discErr) {
+      toast.error(discErr.message);
+      return;
+    }
+
     setLoading(true);
 
     const finalGallery = newProductImages.map((item) => item.finalUrl);
@@ -1730,6 +1784,7 @@ export function AdminDashboard({
       gallery: finalGallery,
       description,
       tiktokUrl: tiktokUrl?.trim() || null,
+      discount: parsedNewDiscount,
       stock: Number(stock) || 15,
       isCustom: true,
     };
@@ -1752,6 +1807,7 @@ export function AdminDashboard({
       setTitle('');
       setDescription('');
       setTiktokUrl('');
+      setNewDiscountState(createDiscountFormState(null));
       setNewProductImages([
         {
           id: `default-${Date.now()}`,
@@ -1972,6 +2028,38 @@ export function AdminDashboard({
         >
           <Package className="w-3.5 h-3.5" />
           <span>All Products ({products.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('discounts')}
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === 'discounts'
+              ? 'bg-[#7C3AED] text-white shadow-md'
+              : 'text-gray-600 hover:text-[#111111]'
+          }`}
+        >
+          <Percent className="w-3.5 h-3.5" />
+          <span>Discounts</span>
+          {getDiscountStatus(storeDiscount) === 'active' && (
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          )}
+          {getDiscountStatus(storeDiscount) === 'scheduled' && (
+            <span className="w-2 h-2 rounded-full bg-amber-400" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('sales-inventory')}
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === 'sales-inventory'
+              ? 'bg-[#7C3AED] text-white shadow-md'
+              : 'text-gray-600 hover:text-[#111111]'
+          }`}
+        >
+          <TrendingUp className="w-3.5 h-3.5" />
+          <span>Sales &amp; Inventory</span>
         </button>
 
         <button
@@ -2815,6 +2903,13 @@ export function AdminDashboard({
                       </span>
                     </div>
 
+                    {/* Scheduled Product Discount */}
+                    <ProductDiscountFields
+                      value={newDiscountState}
+                      onChange={setNewDiscountState}
+                      productPrice={price}
+                    />
+
                     {/* Publish Action & Disabled Reason Banner */}
                     <div className="space-y-2">
                       {newProductHasUploading && (
@@ -3228,9 +3323,41 @@ export function AdminDashboard({
                           <h4 className="font-bold text-xs sm:text-sm text-[#111111] line-clamp-1">
                             {prod.title}
                           </h4>
-                          <span className="text-xs font-bold text-[#7C3AED] block">
-                            {formatPrice(prod.price)}
-                          </span>
+                          {(() => {
+                            const eff = getEffectivePrice(prod, storeDiscount);
+                            const prodStatus = getDiscountStatus(prod.discount);
+                            return (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {eff.isDiscounted ? (
+                                  <>
+                                    <span className="text-xs font-bold text-[#7C3AED]">
+                                      {formatPrice(eff.finalPrice)}
+                                    </span>
+                                    <span className="text-xs font-medium text-gray-500 line-through decoration-red-500 decoration-[1.5px]">
+                                      {formatPrice(eff.originalPrice)}
+                                    </span>
+                                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                      {eff.badgeText} ({eff.source === 'product' ? 'Item' : 'All'})
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span className="text-xs font-bold text-[#7C3AED]">
+                                    {formatPrice(prod.price)}
+                                  </span>
+                                )}
+                                {prodStatus === 'scheduled' && (
+                                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                                    Scheduled Discount
+                                  </span>
+                                )}
+                                {prodStatus === 'expired' && (
+                                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-500">
+                                    Discount Expired
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
 
                           {/* Quick Inline Stock Adjuster */}
                           <div className="bg-[#F7F7F8] rounded-[12px] p-2 mt-2 border border-black/[0.04]">
@@ -3341,6 +3468,62 @@ export function AdminDashboard({
           </div>
         );
       })()}
+
+      {/* TAB: DISCOUNTS CONTROL */}
+      {activeTab === 'discounts' && (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-[20px] p-3 sm:px-5 border border-black/[0.04] shadow-xs">
+            <span className="text-xs font-bold text-gray-600">Discount Scope:</span>
+            <div className="flex items-center gap-1.5 bg-[#EDEDEF] p-1 rounded-full">
+              <button
+                type="button"
+                onClick={() => setDiscountEditorScope('products')}
+                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  discountEditorScope === 'products'
+                    ? 'bg-[#7C3AED] text-white shadow-xs'
+                    : 'text-gray-600 hover:text-[#111111]'
+                }`}
+              >
+                Particular Product(s) (1 or Few)
+              </button>
+              <button
+                type="button"
+                onClick={() => setDiscountEditorScope('all')}
+                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  discountEditorScope === 'all'
+                    ? 'bg-[#7C3AED] text-white shadow-xs'
+                    : 'text-gray-600 hover:text-[#111111]'
+                }`}
+              >
+                All Products (Storewide)
+              </button>
+            </div>
+          </div>
+
+          {discountEditorScope === 'products' ? (
+            <ProductDiscountManager
+              products={products}
+              onProductsUpdated={(nextProducts) => setProducts(nextProducts)}
+            />
+          ) : (
+            <StoreDiscountPanel
+              storeDiscount={storeDiscount}
+              onUpdated={(nextDiscount) => setStoreDiscount(nextDiscount)}
+            />
+          )}
+        </div>
+      )}
+
+      {/* TAB: SALES & INVENTORY PERFORMANCE */}
+      {activeTab === 'sales-inventory' && (
+        <SalesInventoryTab
+          products={products}
+          orders={orders}
+          handleQuickStockChange={handleQuickStockChange}
+          handleOpenEdit={handleOpenEdit}
+          formatPrice={formatPrice}
+        />
+      )}
 
       {/* TAB 3: CUSTOMER ORDERS */}
       {activeTab === 'orders' && (
@@ -4732,6 +4915,13 @@ export function AdminDashboard({
                         Add or update a TikTok video URL to display styling video modal on product details.
                       </span>
                     </div>
+
+                    {/* Scheduled Product Discount */}
+                    <ProductDiscountFields
+                      value={editDiscountState}
+                      onChange={setEditDiscountState}
+                      productPrice={editPrice}
+                    />
 
                     {/* Action Buttons */}
                     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-black/[0.06]">

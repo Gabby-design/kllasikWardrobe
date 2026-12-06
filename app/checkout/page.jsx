@@ -33,16 +33,19 @@ import {
 } from 'lucide-react';
 import { getWhatsAppOrderLink } from '../../src/utils/whatsapp';
 import { decrementStoredProductStock, subscribeToProductChanges } from '../../src/utils/productSync';
+import { recalculateCartPricing } from '../../src/lib/discounts';
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { cart, cartSubtotal, customerForm, setCustomerForm, updateCartQty, clearCart, setLastOrder } = useCartStore();
+  const { cart, customerForm, setCustomerForm, updateCartQty, clearCart, setLastOrder } = useCartStore();
   const [loading, setLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [copied, setCopied] = useState(false);
   const [checkoutMode, setCheckoutMode] = useState(null); // null | 'whatsapp' | 'website'
   const [orderNotes, setOrderNotes] = useState('');
-  const [syncTick, setSyncTick] = useState(0);
+  const [, setSyncTick] = useState(0);
+  const [liveProducts, setLiveProducts] = useState([]);
+  const [storeDiscount, setStoreDiscount] = useState(null);
 
   // Verified Bank details
   const bankDetails = {
@@ -55,13 +58,32 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     setIsMounted(true);
+    fetch(`/api/products?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.products)) {
+          setLiveProducts(data.products);
+          setStoreDiscount(data.storeDiscount ?? null);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
-    const unsubscribe = subscribeToProductChanges(() => {
+    const unsubscribe = subscribeToProductChanges((event) => {
+      if (Array.isArray(event?.products)) {
+        setLiveProducts(event.products);
+      }
+      if (event && event.storeDiscount !== undefined) {
+        setStoreDiscount(event.storeDiscount);
+      }
       setSyncTick((t) => t + 1);
     });
-    return () => unsubscribe();
+    const interval = setInterval(() => setSyncTick((t) => t + 1), 15000);
+    return () => {
+      unsubscribe();
+      clearInterval(interval);
+    };
   }, []);
 
   useEffect(() => {
@@ -70,10 +92,12 @@ export default function CheckoutPage() {
     }
   }, [cart, router, isMounted]);
 
-  const subtotal = cartSubtotal ? cartSubtotal() : 0;
-  const isFreeShipping = subtotal >= 200000;
-  const shippingCost = isFreeShipping ? 0 : 2500;
-  const totalAmount = subtotal + shippingCost;
+  const pricingSummary = recalculateCartPricing(cart, liveProducts, storeDiscount);
+  const pricedCart = pricingSummary.pricedItems;
+  const subtotal = pricingSummary.subtotal;
+  const isFreeShipping = pricingSummary.isFreeShipping;
+  const shippingCost = pricingSummary.shippingCost;
+  const totalAmount = pricingSummary.totalAmount;
   const freeShippingProgress = Math.min(100, (subtotal / 200000) * 100);
 
   const formatPrice = (amount) => `₦${Number(amount || 0).toLocaleString()}`;
@@ -122,7 +146,7 @@ export default function CheckoutPage() {
     const generatedOrderId = `KLASIK-${Date.now().toString().slice(-6)}`;
     const orderData = {
       orderId: generatedOrderId,
-      items: [...cart],
+      items: [...pricedCart],
       customer: {
         name: customerForm.name.trim(),
         phone: customerForm.phone ? customerForm.phone.trim() : '',
@@ -203,14 +227,23 @@ export default function CheckoutPage() {
       }
 
       const generatedOrderId = result.orderId || `KLASIK-${Date.now().toString().slice(-6)}`;
+      const finalItems = Array.isArray(result.items) ? result.items : [...pricedCart];
+      const finalTotal = result.totalAmount !== undefined ? result.totalAmount : totalAmount;
+      const finalSubtotal = result.subtotal !== undefined ? result.subtotal : subtotal;
+      const finalShipping = result.shippingCost !== undefined ? result.shippingCost : shippingCost;
+
+      if (result.priceAdjusted) {
+        toast('Order total updated to match live active pricing.', { duration: 4500 });
+      }
+
       const orderRecord = {
         orderId: generatedOrderId,
-        items: [...cart],
+        items: finalItems,
         customer: { ...payloadForm },
-        totalAmount,
-        subtotal,
-        shippingCost,
-        isFreeShipping,
+        totalAmount: finalTotal,
+        subtotal: finalSubtotal,
+        shippingCost: finalShipping,
+        isFreeShipping: finalShipping === 0,
         bankDetails,
         createdAt: new Date().toISOString()
       };
@@ -703,7 +736,7 @@ export default function CheckoutPage() {
 
               {/* Items List */}
               <div className="flex flex-col divide-y divide-black/[0.04] max-h-[320px] overflow-y-auto pr-1">
-                {cart.map((item, idx) => (
+                {pricedCart.map((item, idx) => (
                   <div key={`${item.id}-${item.size}-${item.color}`} className="py-3 flex gap-3.5 items-center">
                     <div className="w-16 h-18 rounded-[14px] bg-[#EDEDEF] flex-shrink-0 relative overflow-hidden flex items-center justify-center p-1">
                       {item.image ? (
@@ -750,9 +783,16 @@ export default function CheckoutPage() {
                             <Plus className="w-3 h-3" />
                           </button>
                         </div>
-                        <span className="text-xs sm:text-sm font-bold text-[#111111]">
-                          {formatPrice(item.price * item.quantity)}
-                        </span>
+                        <div className="text-right">
+                          <span className="text-xs sm:text-sm font-bold text-[#111111] block">
+                            {formatPrice(item.lineTotal)}
+                          </span>
+                          {item.isDiscounted && (
+                            <span className="text-xs font-medium text-gray-500 line-through decoration-red-500 decoration-[1.5px] block">
+                              {formatPrice(item.originalUnitPrice * item.quantity)}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -761,10 +801,23 @@ export default function CheckoutPage() {
 
               {/* Price Breakdown */}
               <div className="border-t border-black/[0.04] pt-4 mt-4 flex flex-col gap-2.5 text-xs">
+                {liveProducts.length > 0 && pricingSummary.hasPriceChanges && (
+                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium">
+                    Prices refreshed to match current active promotion schedule.
+                  </div>
+                )}
+
                 <div className="flex justify-between text-gray-500">
                   <span>Item Subtotal</span>
                   <span className="font-bold text-[#111111]">{formatPrice(subtotal)}</span>
                 </div>
+
+                {pricingSummary.totalSavings > 0 && (
+                  <div className="flex justify-between text-emerald-600 font-semibold">
+                    <span>Active Discount Savings</span>
+                    <span>-{formatPrice(pricingSummary.totalSavings)}</span>
+                  </div>
+                )}
                 
                 <div className="flex justify-between text-gray-500">
                   <span>Express Delivery</span>

@@ -6,10 +6,14 @@ import Link from 'next/link';
 import { subscribeToProductChanges } from '../utils/productSync';
 import { useWishlistStore } from '../store/wishlistStore';
 import { TikTokVideoModal, TikTokIcon } from './TikTokVideoModal';
+import { getEffectivePrice } from '../lib/discounts';
+import { DiscountCountdown } from './DiscountCountdown';
 
 export function QuickViewModal({
   quickViewProduct,
   setQuickViewProduct,
+  storeDiscount = null,
+  onDiscountExpire,
   quickViewActiveImg,
   setQuickViewActiveImg,
   quickViewSize,
@@ -244,28 +248,57 @@ export function QuickViewModal({
               </div>
 
               {/* Price & Stock Row */}
-              <div className="flex flex-wrap items-center gap-3 mb-3">
-                <div className="text-xl sm:text-2xl font-bold text-[#111111]">
-                  {formatPrice(quickViewProduct.price)}
-                </div>
+              {(() => {
+                const pricing = getEffectivePrice(quickViewProduct, storeDiscount);
+                return (
+                  <div className="space-y-2 mb-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      {pricing.isDiscounted ? (
+                        <div className="flex items-baseline gap-2.5 flex-wrap">
+                          <span className="text-xl sm:text-2xl font-bold text-[#7C3AED]">
+                            {formatPrice(pricing.finalPrice)}
+                          </span>
+                          <span className="text-base sm:text-lg font-medium text-gray-500 line-through decoration-red-500 decoration-2">
+                            {formatPrice(pricing.originalPrice)}
+                          </span>
+                          <span className="bg-[#EDE9FE] text-[#6D28D9] text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                            {pricing.badgeText}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="text-xl sm:text-2xl font-bold text-[#111111]">
+                          {formatPrice(quickViewProduct.price)}
+                        </div>
+                      )}
 
-                {/* Stock Remaining Badge */}
-                {quickViewProduct.stock === 1 ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
-                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                    <span>Only 1 remaining — order soon</span>
-                  </span>
-                ) : quickViewProduct.stock !== undefined && quickViewProduct.stock > 1 ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-3 py-1 rounded-full">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    <span>{quickViewProduct.stock} available in stock</span>
-                  </span>
-                ) : quickViewProduct.stock === 0 ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-500 bg-gray-100 border border-black/[0.04] px-3 py-1 rounded-full">
-                    <span>Sold Out</span>
-                  </span>
-                ) : null}
-              </div>
+                      {/* Stock Remaining Badge */}
+                      {quickViewProduct.stock === 1 ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
+                          <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                          <span>Only 1 remaining — order soon</span>
+                        </span>
+                      ) : quickViewProduct.stock !== undefined && quickViewProduct.stock > 1 ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-3 py-1 rounded-full">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          <span>{quickViewProduct.stock} available in stock</span>
+                        </span>
+                      ) : quickViewProduct.stock === 0 ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-500 bg-gray-100 border border-black/[0.04] px-3 py-1 rounded-full">
+                          <span>Sold Out</span>
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {pricing.isDiscounted && pricing.endsAt && (
+                      <DiscountCountdown
+                        endsAt={pricing.endsAt}
+                        onExpire={onDiscountExpire}
+                        className="bg-[#EDE9FE]/70 text-[#6D28D9] px-3 py-1 rounded-full w-fit"
+                      />
+                    )}
+                  </div>
+                );
+              })()}
 
               {/* Description */}
               <p className="font-sans text-xs sm:text-sm text-gray-600 leading-relaxed mb-5">

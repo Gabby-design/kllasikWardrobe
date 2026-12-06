@@ -15,6 +15,7 @@ import {
   ensureHashSeeded
 } from '../../src/lib/db.js';
 import { validateProductColors } from '../../src/lib/colorUtils.js';
+import { normalizeAndValidateDiscount } from '../../src/lib/discounts.js';
 
 function revalidateAllProductPaths(productId) {
   try {
@@ -68,6 +69,13 @@ export async function createProductAction(productData) {
       gallery,
       stock: productData.stock !== undefined ? Math.max(0, Number(productData.stock)) : 15,
       tiktokUrl: productData.tiktokUrl ? productData.tiktokUrl.trim() : null,
+      ...(productData.discount
+        ? {
+            discount: normalizeAndValidateDiscount(productData.discount, {
+              maxFixedPrice: Number(productData.price),
+            }),
+          }
+        : {}),
       isCustom: true,
       createdAt: new Date().toISOString()
     };
@@ -125,6 +133,13 @@ export async function updateProductAction(productData) {
       gallery,
       stock: productData.stock !== undefined ? Math.max(0, Number(productData.stock)) : 10,
       tiktokUrl: productData.tiktokUrl !== undefined ? (productData.tiktokUrl?.trim() || null) : null,
+      ...(productData.discount
+        ? {
+            discount: normalizeAndValidateDiscount(productData.discount, {
+              maxFixedPrice: Number(productData.price),
+            }),
+          }
+        : {}),
       isCustom: true,
       updatedAt: new Date().toISOString()
     };

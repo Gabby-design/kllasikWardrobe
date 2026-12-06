@@ -6,9 +6,11 @@ import toast from 'react-hot-toast';
 import { ShoppingBag, Plus, Minus, Heart } from 'lucide-react';
 import { decrementStoredProductStock } from '../../../src/utils/productSync';
 import { useWishlistStore } from '../../../src/store/wishlistStore';
+import { getEffectivePrice } from '../../../src/lib/discounts';
 
 export default function AddToCartSection({ 
   product, 
+  storeDiscount = null,
   selectedColor, 
   setSelectedColor, 
   onSelectImage, 
@@ -47,7 +49,10 @@ export default function AddToCartSection({
   const isSoldOut = currentStock <= 0;
   const isLastPiece = currentStock === 1;
 
-  const totalPrice = (product.price || 0) * quantity;
+  const effectivePricing = getEffectivePrice(product, storeDiscount);
+  const effectiveUnitPrice = effectivePricing.finalPrice;
+  const pricedProduct = { ...product, price: effectiveUnitPrice, originalPrice: effectivePricing.originalPrice };
+  const totalPrice = effectiveUnitPrice * quantity;
   const formatPrice = (val) => `₦${Number(val || 0).toLocaleString('en-US')}`;
 
   const handleAdd = () => {
@@ -63,15 +68,15 @@ export default function AddToCartSection({
 
     // If only 1 unit remains, immediately claim it and alert other users
     if (isLastPiece) {
-      decrementStoredProductStock(product.id, 1, product);
+      decrementStoredProductStock(product.id, 1, pricedProduct);
       if (onStockClaimed) onStockClaimed();
-      addToCart(product, selectedSize, colorToUse);
+      addToCart(pricedProduct, selectedSize, colorToUse);
       toast.success(`You claimed the last remaining unit of "${product.title}" (${selectedSize})!`, { duration: 4500 });
       return;
     }
 
     for (let i = 0; i < quantity; i++) {
-      addToCart(product, selectedSize, colorToUse);
+      addToCart(pricedProduct, selectedSize, colorToUse);
     }
     toast.success(`Added ${quantity}x "${product.title}" (${selectedSize}) to bag`);
   };

@@ -12,9 +12,13 @@ import { ProductGrid } from '../src/components/ProductGrid';
 import { BottomNav } from '../src/components/BottomNav';
 import { Sparkles, Search, SlidersHorizontal, ChevronLeft, ChevronRight, X, AlertCircle, RefreshCw } from 'lucide-react';
 import { subscribeToProductChanges, decrementStoredProductStock } from '../src/utils/productSync.js';
+import { StoreDiscountBanner } from '../src/components/StoreDiscountBanner';
+import { getEffectivePrice } from '../src/lib/discounts';
 
-export function HomePageClient({ initialProducts, initialError }) {
+export function HomePageClient({ initialProducts, initialStoreDiscount = null, initialError }) {
   const [dbProducts, setDbProducts] = useState(initialProducts || []);
+  const [storeDiscount, setStoreDiscount] = useState(initialStoreDiscount);
+  const [, setDiscountTick] = useState(0);
   const [loading, setLoading] = useState(!initialProducts && !initialError);
   const [error, setError] = useState(initialError || null);
 
@@ -45,6 +49,9 @@ export function HomePageClient({ initialProducts, initialError }) {
       const data = await res.json();
       if (data && Array.isArray(data.products)) {
         setDbProducts(data.products);
+        if (data.storeDiscount !== undefined) {
+          setStoreDiscount(data.storeDiscount);
+        }
         setError(null);
       } else {
         throw new Error(data?.error || 'Failed to retrieve products from database');
@@ -80,6 +87,9 @@ export function HomePageClient({ initialProducts, initialError }) {
           const fresh = data.products.find((p) => p.id === current.id);
           return fresh ? { ...current, ...fresh } : current;
         });
+      }
+      if (data && data.storeDiscount !== undefined) {
+        setStoreDiscount(data.storeDiscount);
       }
 
       // If someone ordered the last unit or set stock to 0, immediately alert in real-time
@@ -138,6 +148,8 @@ export function HomePageClient({ initialProducts, initialError }) {
   const handleAddToCart = (product, size = 'L', color = null) => {
     const currentProd = dbProducts.find((p) => p.id === product.id) || product;
     const currentStock = currentProd.stock !== undefined ? Number(currentProd.stock) : 10;
+    const effective = getEffectivePrice(currentProd, storeDiscount);
+    const pricedProduct = { ...currentProd, price: effective.finalPrice, originalPrice: effective.originalPrice };
 
     // If item is already sold out
     if (currentStock <= 0) {
@@ -154,12 +166,12 @@ export function HomePageClient({ initialProducts, initialError }) {
       setDbProducts((prev) =>
         prev.map((p) => (p.id === product.id ? { ...p, stock: 0 } : p))
       );
-      addToCart(product, size, color);
+      addToCart(pricedProduct, size, color);
       toast.success(`You claimed the last remaining unit of "${product.title}" (${size})!`, { duration: 4000 });
       return;
     }
 
-    addToCart(product, size, color);
+    addToCart(pricedProduct, size, color);
     toast.success(`Added "${product.title}" (${size}) to your bag!`);
   };
 
@@ -249,6 +261,11 @@ export function HomePageClient({ initialProducts, initialError }) {
 
       <main className="w-full pt-24 sm:pt-28 md:pt-32" id="catalog-main">
         
+        <StoreDiscountBanner
+          storeDiscount={storeDiscount}
+          onExpire={() => setDiscountTick((t) => t + 1)}
+        />
+
         {/* Header & Search Bar */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-5 sm:mb-6 text-center">
           <div className="flex items-center justify-center gap-1.5 mb-1.5">
@@ -374,6 +391,8 @@ export function HomePageClient({ initialProducts, initialError }) {
           <div id="catalog-products-section">
             <ProductGrid
               filteredProducts={paginatedProducts}
+              storeDiscount={storeDiscount}
+              onDiscountExpire={() => setDiscountTick((t) => t + 1)}
               selectedCategory={selectedCategory}
               setSelectedCategory={handleCategorySelect}
               showCategoryFilter={false}
@@ -451,6 +470,8 @@ export function HomePageClient({ initialProducts, initialError }) {
       <QuickViewModal
         quickViewProduct={quickViewProduct}
         setQuickViewProduct={setQuickViewProduct}
+        storeDiscount={storeDiscount}
+        onDiscountExpire={() => setDiscountTick((t) => t + 1)}
         quickViewActiveImg={quickViewActiveImg}
         setQuickViewActiveImg={setQuickViewActiveImg}
         quickViewSize={quickViewSize}

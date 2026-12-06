@@ -25,7 +25,7 @@ last_reviewed: "2026-09-25"
 
 | Document | Read it when |
 | --- | --- |
-| docs/ai/prd/prd.md | the task touches product behaviour — the authoritative product text |
+| docs/ai/prd/prd.md · [`prd/prd-scheduled-discounts.md`](./prd/prd-scheduled-discounts.md) | the task touches product behaviour — the authoritative product text |
 | [`plans/INDEX.md`](./plans/INDEX.md) | starting any task — find the active plan and its acceptance criteria |
 | [`decisions/INDEX.md`](./decisions/INDEX.md) | a choice feels open — it may already be decided |
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | changing structure, boundaries, persistence, integrations |

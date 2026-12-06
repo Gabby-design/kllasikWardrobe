@@ -20,3 +20,4 @@ Plans say *what, in what order, and what "done" means*. Mark a task complete onl
 
 | Plan | What it delivered |
 | --- | --- |
+| [`active/scheduled-discounts.md`](./active/scheduled-discounts.md) | Scheduled per-product and All-Products discount controls (`Africa/Lagos`), storefront countdown/badges/banner, and server-authoritative checkout pricing |

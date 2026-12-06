@@ -14,19 +14,17 @@ last_reviewed: "2026-09-25"
 **No active work.** All tasks complete.
 
 ## Task Summary
-**Objective:** Add dedicated "Long Sleeves" and "Up and Down" categories across storefront and admin, and implement automatic AI product detection/analysis on image upload.
+**Objective:** Add admin-controlled scheduled discounts for individual products or all catalog products with explicit `Africa/Lagos` start/end date & time, storefront display, and server-authoritative checkout pricing.
 **Work completed:**
-- Created `/api/admin/analyze-product` endpoint combining Google Gemini vision capabilities with intelligent luxury streetwear heuristics for automatic category classification, product title generation, pricing, specs, sizes, and color detection.
-- Added "Long Sleeves" and "Up and Down" categories across storefront category pills, 7-card category showcase (`ProductGrid.jsx`), footer collections, and admin quick preset templates.
-- Added AI Auto-Detection to Admin Dashboard (`src/components/admin/AdminDashboard.jsx`) for both new product creation and edit product modal, with real-time status banners, toasts, and manual trigger controls.
-- Re-categorized existing layered long sleeve tees (`kwt-tee-08`, `kwt-tee-09`, `kwt-tee-10`) to "Long Sleeves" and seeded "Up and Down" co-ord set (`kwt-set-01`) in catalog and Upstash Redis (`klasik:products_v2`).
+- Added `src/lib/discounts.js` and `src/lib/checkoutPricing.js` for `+01:00` schedule normalization, `%` and fixed `₦` discounts, product override precedence, and server checkout recalculation.
+- Extended Upstash Redis (`src/lib/db.js`) with `klasik:store_discount_v1` and per-product `discount` fields, plus `app/actions/adminDiscounts.js` and `app/actions/adminProducts.js`.
+- Added `/admin` `Discounts` tab with scope switcher (`Particular Product(s)` via `ProductDiscountManager.jsx` supporting 1 or few product selection + per-product Edit/Pause/Remove list, and `All Products` via `StoreDiscountPanel.jsx`) plus per-product modal schedule fields (`ProductDiscountFields.jsx`) in `AdminDashboard.jsx`.
+- Added storefront strikethrough prices, sale badges, `DiscountCountdown.jsx`, `StoreDiscountBanner.jsx`, live `CartDrawer.jsx` / `app/checkout/page.jsx` pricing, and server-side checkout recalculation in `app/actions/checkout.js` and `app/actions/paystack.js`.
 **Verification:**
-- `npm run build`: 14 routes compiled cleanly with Next.js Turbopack in 3.7s.
-- `scripts/verify-sync.mjs`: 6/6 tests passed (100% success).
-- `scripts/verify-analytics.mjs`: 10/10 tests passed (100% success).
-- `scripts/test-analyze-categories.mjs`: 8/8 tests passed (100% success).
-- `scripts/test-live-and-local.mjs`: 7/7 localhost tests passed + 7/7 Vercel production tests passed (100% success across dual environments).
+- `node scripts/test-discounts.mjs`: 9/9 passed (includes `DiscountCountdown` hydration regression check).
+- `npm run build`: compiled in 39.5s and generated 13/13 routes cleanly with zero errors.
+- `npm run lint`: failed due to pre-existing `next lint` removal in Next.js 16.3.0 (`N-001` in `docs/ai/NOTES.md`).
 
 ## Git status
 
-Committed and pushed with Master authorization: all feature implementations, categories, image upload, AI product detection, and test suites synced to origin/main.
+Working tree modified and ready for Master review and commit (no Git commit/push executed).

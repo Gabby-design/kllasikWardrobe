@@ -1,5 +1,7 @@
 'use server';
 
+import { resolveAuthoritativeCheckoutPricing } from '../../src/lib/checkoutPricing.js';
+
 export async function checkoutAction(cart, customerForm) {
   try {
     if (!cart || cart.length === 0) {
@@ -12,11 +14,9 @@ export async function checkoutAction(cart, customerForm) {
 
     const email = customerForm.email;
 
-    // 2. Calculate amount in Kobo
-    const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const hasFreeShipping = subtotal >= 200000;
-    const shippingCost = hasFreeShipping ? 0 : 2500;
-    const totalAmount = subtotal + shippingCost;
+    // 2. Recalculate authoritative pricing & active discounts server-side
+    const pricing = await resolveAuthoritativeCheckoutPricing(cart);
+    const totalAmount = pricing.totalAmount;
     const amountInKobo = totalAmount * 100;
 
     // 3. Prepare Metadata
@@ -28,13 +28,14 @@ export async function checkoutAction(cart, customerForm) {
         city: customerForm.city,
       }),
       paymentMethod: customerForm.paymentMethod,
-      cart: cart.map(item => ({
+      cart: pricing.pricedItems.map(item => ({
         id: item.id,
         title: item.title,
         size: item.size,
         color: item.color,
         quantity: item.quantity,
-        price: item.price
+        price: item.unitPrice,
+        originalPrice: item.originalUnitPrice,
       }))
     };
 

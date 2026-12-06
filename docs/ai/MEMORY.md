@@ -6,7 +6,7 @@
 
 - Owner: **Master** (address as Master across all sessions)
 - State: Production database and catalog synchronization operational. Upstash Redis (`klasik:products_v2` hash) and Vercel Blob storage connected.
-- Active Focus: Production verification complete. Cross-device catalog synchronization verified.
+- Active Focus: Scheduled Discounts implemented and verified (`npm run build`, `node scripts/test-discounts.mjs`). Ready for Master review and commit.
 
 ## Fixed Decisions
 
@@ -19,7 +19,8 @@
 ## Architecture
 
 - Framework: Next.js 16 with Turbopack, Tailwind CSS, Framer Motion, Zustand cart store, Lucide icons.
-- Database: Upstash Redis (`KV_REST_API_URL`, `KV_REST_API_TOKEN`) with atomic stock management and verified write read-back.
+- Database: Upstash Redis (`KV_REST_API_URL`, `KV_REST_API_TOKEN`) with atomic stock management, verified write read-back, and storewide discount key (`klasik:store_discount_v1`).
+- Pricing & Discounts: `src/lib/discounts.js` (`Africa/Lagos` +01:00 schedules, product override precedence) and `src/lib/checkoutPricing.js` (server-authoritative checkout calculation).
 - Media Storage: Vercel Blob Public Store (`kllasik-wardrobe-public`, `PUBLIC_BLOB_READ_WRITE_TOKEN` / `BLOB_READ_WRITE_TOKEN`).
 - AI Intelligence: `/api/admin/analyze-product` endpoint supporting Google Gemini vision API and smart luxury streetwear heuristics for automatic category classification, spec generation, and color detection.
 
@@ -34,7 +35,8 @@
 - Shop The Look interactive colorway showcase with transparent cutouts.
 - Quick view modal and product detail page with 12px size chips and sticky floating mobile checkout bar.
 - TikTok Styling Video Reels: Integrated in-page interactive video player modal (`TikTokVideoModal`) and direct app launch on product detail and quick view modals, backed by `tiktokUrl` in Upstash Redis and Admin Dashboard.
-- Cart drawer with ₦70,000 free shipping progress meter and Paystack integration.
+- Cart drawer with ₦200,000 free shipping progress meter and Paystack integration.
+- Scheduled Discounts: Admin `Discounts` tab with scope switcher (`Particular Product(s)` 1-or-few selector/editor via `ProductDiscountManager.jsx` + per-product Edit/Pause/Remove list, and `All Products` storewide panel via `StoreDiscountPanel.jsx`), plus per-product modal schedule fields, `%` or `₦` off, `Africa/Lagos` start/end date & time, storefront strikethrough/badges/countdown/banner, and server-authoritative checkout recalculation.
 
 ## Environment
 

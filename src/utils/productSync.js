@@ -242,7 +242,11 @@ export function subscribeToProductChanges(callback) {
       if (res.ok) {
         const data = await res.json();
         if (data && Array.isArray(data.products)) {
-          callback({ products: data.products, action: 'poll_sync' });
+          callback({
+            products: data.products,
+            storeDiscount: data.storeDiscount ?? null,
+            action: 'poll_sync',
+          });
         }
       }
     } catch {}

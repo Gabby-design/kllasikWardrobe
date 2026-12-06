@@ -10,6 +10,7 @@ const removedProductsJson = require('../data/removed-products.json');
 export const REDIS_HASH_KEY = 'klasik:products_v2';
 export const REDIS_OLD_KEY = 'klasik:products_v1';
 export const REDIS_REMOVED_KEY = 'klasik:removed_ids_v1';
+export const REDIS_STORE_DISCOUNT_KEY = 'klasik:store_discount_v1';
 
 let redisClient = null;
 
@@ -402,4 +403,55 @@ export async function resetDatabaseToCatalog() {
 
   const verifiedCount = await redis.hlen(REDIS_HASH_KEY);
   return { success: true, count: verifiedCount };
+}
+
+/**
+ * Fetch storewide catalog discount configuration from Redis.
+ * Returns null if not set or Redis is unavailable.
+ */
+export async function getStoreDiscount() {
+  const redis = getRedis();
+  if (!redis) return null;
+  try {
+    const raw = await redis.get(REDIS_STORE_DISCOUNT_KEY);
+    return parseRedisProduct(raw);
+  } catch (err) {
+    console.warn('[DB] getStoreDiscount notice:', err.message);
+    return null;
+  }
+}
+
+/**
+ * Persist storewide catalog discount configuration to Redis with read-back verification.
+ */
+export async function saveStoreDiscount(discountConfig) {
+  const redis = ensureRedis();
+  if (!discountConfig) {
+    return clearStoreDiscount();
+  }
+
+  const payload = {
+    ...discountConfig,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await redis.set(REDIS_STORE_DISCOUNT_KEY, JSON.stringify(payload));
+  const verified = parseRedisProduct(await redis.get(REDIS_STORE_DISCOUNT_KEY));
+  if (!verified || verified.updatedAt !== payload.updatedAt) {
+    throw new Error('Write verification failed: Storewide discount could not be verified in Redis.');
+  }
+  return verified;
+}
+
+/**
+ * Remove storewide catalog discount configuration from Redis.
+ */
+export async function clearStoreDiscount() {
+  const redis = ensureRedis();
+  await redis.del(REDIS_STORE_DISCOUNT_KEY);
+  const check = await redis.get(REDIS_STORE_DISCOUNT_KEY);
+  if (check) {
+    throw new Error('Delete verification failed: Storewide discount still exists in Redis.');
+  }
+  return null;
 }

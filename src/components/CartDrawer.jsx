@@ -5,17 +5,29 @@ import { useCartStore } from '../store/cartStore';
 import { useRouter } from 'next/navigation';
 import { ShoppingBag, X, Plus, Minus, ArrowRight, Truck, ShieldCheck, AlertTriangle, Trash2 } from 'lucide-react';
 import { subscribeToProductChanges } from '../utils/productSync';
+import { recalculateCartPricing } from '../lib/discounts';
 import toast from 'react-hot-toast';
 
 export function CartDrawer() {
-  const { cart, isCartOpen, setIsCartOpen, updateCartQty, removeFromCart, cartSubtotal, cartItemCount } = useCartStore();
-  const [syncTick, setSyncTick] = useState(0);
+  const { cart, isCartOpen, setIsCartOpen, updateCartQty, removeFromCart, cartItemCount } = useCartStore();
+  const [, setSyncTick] = useState(0);
+  const [liveProducts, setLiveProducts] = useState([]);
+  const [storeDiscount, setStoreDiscount] = useState(null);
   const router = useRouter();
 
   useEffect(() => {
     if (isCartOpen) {
       const originalOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
+      fetch(`/api/products?t=${Date.now()}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data && Array.isArray(data.products)) {
+            setLiveProducts(data.products);
+            setStoreDiscount(data.storeDiscount ?? null);
+          }
+        })
+        .catch(() => {});
       return () => {
         document.body.style.overflow = originalOverflow;
       };
@@ -23,19 +35,26 @@ export function CartDrawer() {
   }, [isCartOpen]);
 
   useEffect(() => {
-    const unsubscribe = subscribeToProductChanges(() => {
+    const unsubscribe = subscribeToProductChanges((event) => {
+      if (Array.isArray(event?.products)) {
+        setLiveProducts(event.products);
+      }
+      if (event && event.storeDiscount !== undefined) {
+        setStoreDiscount(event.storeDiscount);
+      }
       setSyncTick((t) => t + 1);
     });
     return () => unsubscribe();
   }, []);
 
-  const subtotal = cartSubtotal ? cartSubtotal() : 0;
-  const isFreeShipping = subtotal >= 200000;
+  const pricingSummary = recalculateCartPricing(cart, liveProducts, storeDiscount);
+  const subtotal = pricingSummary.subtotal;
+  const isFreeShipping = pricingSummary.isFreeShipping;
   const shippingProgress = Math.min(100, (subtotal / 200000) * 100);
   const formatPrice = (amount) => `₦${Number(amount || 0).toLocaleString('en-US')}`;
 
   // Check if any cart items are out of stock
-  const cartWithStockStatus = cart.map((item) => {
+  const cartWithStockStatus = pricingSummary.pricedItems.map((item) => {
     const currentStock = item.stock !== undefined ? Number(item.stock) : 10;
     return {
       ...item,
@@ -208,9 +227,16 @@ export function CartDrawer() {
                           </div>
                         )}
 
-                        <span className="font-sans text-sm font-bold text-[#111111]">
-                          {formatPrice(item.price * item.quantity)}
-                        </span>
+                        <div className="text-right">
+                          <span className="font-sans text-sm font-bold text-[#111111] block">
+                            {formatPrice(item.lineTotal)}
+                          </span>
+                          {item.isDiscounted && (
+                            <span className="font-sans text-xs font-medium text-gray-500 line-through decoration-red-500 decoration-[1.5px] block">
+                              {formatPrice(item.originalUnitPrice * item.quantity)}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -233,6 +259,12 @@ export function CartDrawer() {
                     <span>Subtotal</span>
                     <span className="font-semibold text-[#111111]">{formatPrice(subtotal)}</span>
                   </div>
+                  {pricingSummary.totalSavings > 0 && (
+                    <div className="flex justify-between text-emerald-600 font-semibold">
+                      <span>Discount Savings</span>
+                      <span>-{formatPrice(pricingSummary.totalSavings)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-gray-500">
                     <span>Estimated Shipping</span>
                     <span className="font-semibold text-[#111111]">

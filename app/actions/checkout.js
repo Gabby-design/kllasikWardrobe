@@ -3,8 +3,9 @@
 import { createAdminClient } from '../../utils/supabase/admin.js';
 import { sendOwnerOrderNotification, sendCustomerReceipt, DEFAULT_OWNER_EMAIL } from '../../lib/email.js';
 import { decrementAuthoritativeStock } from '../../src/lib/db.js';
+import { resolveAuthoritativeCheckoutPricing } from '../../src/lib/checkoutPricing.js';
 
-export async function submitManualOrder(cart, customerForm, totalAmount) {
+export async function submitManualOrder(cart, customerForm, _clientTotalAmount) {
   console.log('--- NEW CHECKOUT INITIATED ---');
   
   try {
@@ -15,6 +16,12 @@ export async function submitManualOrder(cart, customerForm, totalAmount) {
     if (!customerForm || !customerForm.email) {
       return { success: false, error: 'Customer email is required' };
     }
+
+    const pricing = await resolveAuthoritativeCheckoutPricing(cart);
+    const verifiedItems = pricing.pricedItems;
+    const subtotal = pricing.subtotal;
+    const shippingCost = pricing.shippingCost;
+    const totalAmount = pricing.totalAmount;
 
     console.log('1. Initializing Supabase...');
     const supabase = createAdminClient();
@@ -30,7 +37,7 @@ export async function submitManualOrder(cart, customerForm, totalAmount) {
     };
 
     const orderPayload = {
-      items: cart,
+      items: verifiedItems,
       total_amount: totalAmount,
       payment_status: 'Pending Transfer',
       delivery_status: 'Processing',
@@ -76,14 +83,12 @@ export async function submitManualOrder(cart, customerForm, totalAmount) {
     }
 
     console.log('4. Dispatching Email Notifications...');
-    const subtotal = cart.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
-    const shippingCost = totalAmount >= 200000 ? 0 : 2500;
 
     try {
       await Promise.allSettled([
         sendOwnerOrderNotification({
           orderId: orderId || `KLASIK-${Date.now().toString().slice(-6)}`,
-          items: cart,
+          items: verifiedItems,
           customer: {
             name: customerForm.name,
             email: customerForm.email,
@@ -99,7 +104,7 @@ export async function submitManualOrder(cart, customerForm, totalAmount) {
         }),
         sendCustomerReceipt({
           orderId: orderId || `KLASIK-${Date.now().toString().slice(-6)}`,
-          items: cart,
+          items: verifiedItems,
           customer: {
             name: customerForm.name,
             email: customerForm.email,
@@ -118,7 +123,15 @@ export async function submitManualOrder(cart, customerForm, totalAmount) {
     }
 
     console.log('--- CHECKOUT COMPLETE ---');
-    return { success: true, orderId };
+    return {
+      success: true,
+      orderId,
+      totalAmount,
+      subtotal,
+      shippingCost,
+      items: verifiedItems,
+      priceAdjusted: pricing.hasPriceChanges,
+    };
 
   } catch (error) {
     console.error('❌ CRITICAL ACTION ERROR:', error);

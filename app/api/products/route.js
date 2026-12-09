@@ -106,7 +106,7 @@ export async function POST(request) {
       gsm: body.gsm || '240 GSM Heavyweight',
       material: body.material || '100% Combed Organic Cotton',
       fit: body.fit || 'Oversized Drop-Shoulder',
-      sizes: Array.isArray(body.sizes) && body.sizes.length > 0 ? body.sizes : ['S', 'M', 'L', 'XL', 'XXL'],
+      sizes: Array.isArray(body.sizes) && body.sizes.length > 0 ? body.sizes : ['S', 'M', 'L', 'XL', 'XXL', '4XL'],
       colors: Array.isArray(body.colors) && body.colors.length > 0 ? body.colors : [{ name: body.colorName || 'Obsidian Black', hex: body.colorHex || '#111111' }],
       image: gallery[0] || body.image || '/images/hero-tee-black.png',
       fallbackImage: gallery[1] || gallery[0] || body.image || '/images/hero-tee-black.png',

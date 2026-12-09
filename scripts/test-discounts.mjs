@@ -251,5 +251,11 @@ test('DiscountCountdown defers Date.now() calculation until post-mount to preven
   assert.doesNotMatch(countdownSrc, /useState\(\(\)\s*=>\s*computeRemaining/);
 });
 
+test('global stylesheet starts with valid Tailwind directives', () => {
+  const stylesheet = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+  assert.match(stylesheet, /^@tailwind base;/);
+  assert.doesNotMatch(stylesheet, /^contuine@tailwind base;/);
+});
+
 console.log(`\nDiscount test summary: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

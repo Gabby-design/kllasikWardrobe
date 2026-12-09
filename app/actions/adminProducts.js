@@ -58,9 +58,9 @@ export async function createProductAction(productData) {
       gsm: productData.gsm || '240 GSM Heavyweight',
       material: productData.material || '100% Combed Organic Cotton',
       fit: productData.fit || 'Oversized Drop-Shoulder',
-      sizes: Array.isArray(productData.sizes) && productData.sizes.length > 0 
-        ? productData.sizes 
-        : ['S', 'M', 'L', 'XL', 'XXL'],
+      sizes: Array.isArray(productData.sizes) && productData.sizes.length > 0
+        ? productData.sizes
+        : ['S', 'M', 'L', 'XL', 'XXL', '4XL'],
       colors: Array.isArray(productData.colors) && productData.colors.length > 0
         ? productData.colors
         : [{ name: productData.colorName || 'Obsidian Black', hex: productData.colorHex || '#111111' }],
@@ -124,7 +124,7 @@ export async function updateProductAction(productData) {
       fit: productData.fit || 'Oversized Drop-Shoulder',
       sizes: Array.isArray(productData.sizes) && productData.sizes.length > 0 
         ? productData.sizes 
-        : ['S', 'M', 'L', 'XL'],
+        : ['S', 'M', 'L', 'XL', 'XXL', '4XL'],
       colors: Array.isArray(productData.colors) && productData.colors.length > 0
         ? productData.colors
         : [{ name: productData.colorName || 'Obsidian Black', hex: productData.colorHex || '#111111' }],

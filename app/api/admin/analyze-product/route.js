@@ -162,7 +162,7 @@ Return ONLY a valid JSON object (no markdown code blocks, no explanation):
   "material": "Material composition (e.g. '100% Combed Organic Cotton')",
   "fit": "Silhouette description (e.g. 'Oversized Drop-Shoulder')",
   "description": "2-3 sentences of elevated fashion description detailing the graphic text, cut, drape, streetwear styling, and mentioning both colorways if two items are present in the image.",
-  "sizes": ["S", "M", "L", "XL", "XXL"],
+  "sizes": ["S", "M", "L", "XL", "XXL", "4XL"],
   "colors": [
     { "name": "Color 1 Name", "hex": "#111111" },
     { "name": "Color 2 Name", "hex": "#FAFAFA" }
@@ -347,7 +347,7 @@ Return ONLY a valid JSON object (no markdown code blocks, no explanation):
         material,
         fit,
         description: desc,
-        sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+        sizes: ['S', 'M', 'L', 'XL', 'XXL', '4XL'],
         colors,
       };
     }

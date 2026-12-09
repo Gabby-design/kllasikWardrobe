@@ -16,10 +16,10 @@ export default function AddToCartSection({
   onSelectImage, 
   onStockClaimed 
 }) {
-  const ALL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+  const ALL_SIZES = ['S', 'M', 'L', 'XL', 'XXL', '4XL'];
   const availableSizes = Array.isArray(product.sizes) && product.sizes.length > 0 
     ? product.sizes 
-    : ['S', 'M', 'L', 'XL', 'XXL'];
+    : ['S', 'M', 'L', 'XL', 'XXL', '4XL'];
 
   const [selectedSize, setSelectedSize] = useState(() => {
     return availableSizes.includes('L') ? 'L' : (availableSizes[0] || 'M');

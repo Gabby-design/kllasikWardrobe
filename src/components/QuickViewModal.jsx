@@ -41,7 +41,7 @@ export function QuickViewModal({
       galleryScrollRef.current.scrollLeft = 0;
     }
     if (quickViewProduct) {
-      const available = quickViewProduct.available_sizes || quickViewProduct.sizes || ['M', 'L', 'XL'];
+      const available = quickViewProduct.available_sizes || quickViewProduct.sizes || ['M', 'L', 'XL', 'XXL', '4XL'];
       if (!available.includes(quickViewSize)) {
         setQuickViewSize(available[0] || 'M');
       }
@@ -371,8 +371,8 @@ export function QuickViewModal({
                   </span>
                 </div>
                 <div className="flex gap-2 flex-wrap">
-                  {['S', 'M', 'L', 'XL', 'XXL'].map((s) => {
-                    const availableSizes = quickViewProduct.available_sizes || quickViewProduct.sizes || ['S', 'M', 'L', 'XL', 'XXL'];
+                  {['S', 'M', 'L', 'XL', 'XXL', '4XL'].map((s) => {
+                    const availableSizes = quickViewProduct.available_sizes || quickViewProduct.sizes || ['S', 'M', 'L', 'XL', 'XXL', '4XL'];
                     const isAvailable = availableSizes.includes(s);
                     const isSelected = quickViewSize === s && isAvailable;
 

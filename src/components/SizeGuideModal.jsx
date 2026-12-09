@@ -101,6 +101,12 @@ export function SizeGuideModal({
                   <td className="py-3 px-4">32.5&quot;</td>
                   <td className="py-3 px-4 text-[#7C3AED] font-semibold">3.0&quot; Drop</td>
                 </tr>
+                <tr className="hover:bg-[#F7F7F8] transition-colors bg-black/[0.01]">
+                  <td className="py-3 px-4 font-bold text-[#111111]">4XL</td>
+                  <td className="py-3 px-4">55&quot; &ndash; 58&quot;</td>
+                  <td className="py-3 px-4">33.5&quot;</td>
+                  <td className="py-3 px-4 text-[#7C3AED] font-semibold">3.2&quot; Drop</td>
+                </tr>
               </tbody>
             </table>
           </div>

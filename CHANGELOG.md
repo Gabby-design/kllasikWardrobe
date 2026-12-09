@@ -17,3 +17,11 @@
 - **Why Checks Allowed It:** `node scripts/test-discounts.mjs` only tested pure pricing logic in `src/lib/discounts.js`, and `npm run build` does not render dynamic SSR pages with live client hydration.
 - **Fix & Regression Test:** Initialized `remainingMs` to `null` in `src/components/DiscountCountdown.jsx` and deferred `computeRemaining(endsAt)` into `useEffect` post-mount; added regression test in `scripts/test-discounts.mjs`.
 - **Verification:** `node scripts/test-discounts.mjs` (9/9 passed) and `npm run build` (0 errors, 13/13 pages).
+
+## 2026-12-09 — Fix Invalid Global Stylesheet Directive
+
+- **Symptom:** Next.js build failed while evaluating `src/index.css` with `CssSyntaxError: Unknown word contuine` at line 1.
+- **Root Cause:** Accidental `contuine` text was prepended to the first `@tailwind base;` directive.
+- **Fix:** Removed the stray text and restored `src/index.css` line 1 to `@tailwind base;`.
+- **Regression Coverage:** Added a source-level assertion to `scripts/test-discounts.mjs` that rejects non-directive text before Tailwind directives.
+- **Verification:** `node scripts/test-discounts.mjs` passed 10/10 tests; `npm run build` compiled successfully and generated 13/13 routes.

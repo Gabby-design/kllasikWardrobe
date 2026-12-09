@@ -289,7 +289,7 @@ export function AdminDashboard({
   const [editGsm, setEditGsm] = useState('240 GSM Heavyweight');
   const [editMaterial, setEditMaterial] = useState('100% Combed Organic Cotton');
   const [editFit, setEditFit] = useState('Oversized Drop-Shoulder');
-  const [editSizes, setEditSizes] = useState(['S', 'M', 'L', 'XL', 'XXL']);
+  const [editSizes, setEditSizes] = useState(['S', 'M', 'L', 'XL', 'XXL', '4XL']);
   const [editColors, setEditColors] = useState([{ name: 'Obsidian Black', hex: '#111111', image: '' }]);
   const [newEditColorName, setNewEditColorName] = useState('');
   const [newEditColorHexText, setNewEditColorHexText] = useState('#111111');
@@ -343,7 +343,7 @@ export function AdminDashboard({
   const [gsm, setGsm] = useState('240 GSM Heavyweight');
   const [material, setMaterial] = useState('100% Combed Organic Cotton');
   const [fit, setFit] = useState('Oversized Drop-Shoulder');
-  const [sizes, setSizes] = useState(['S', 'M', 'L', 'XL', 'XXL']);
+  const [sizes, setSizes] = useState(['S', 'M', 'L', 'XL', 'XXL', '4XL']);
   const [newProductColors, setNewProductColors] = useState([{ name: 'Obsidian Black', hex: '#111111', image: '' }]);
   const [addFormColorName, setAddFormColorName] = useState('');
   const [addFormColorHexText, setAddFormColorHexText] = useState('#111111');
@@ -405,7 +405,7 @@ export function AdminDashboard({
     { name: 'Dark Cat Silhouette', url: '/images/media__1786369649479.jpg' },
   ];
 
-  const standardSizes = ['S', 'M', 'L', 'XL', 'XXL'];
+  const standardSizes = ['S', 'M', 'L', 'XL', 'XXL', '4XL'];
 
   // Cleanup object URLs on unmount to avoid memory leaks
   useEffect(() => {
@@ -1206,7 +1206,7 @@ export function AdminDashboard({
     setEditGsm(product.gsm || '240 GSM Heavyweight');
     setEditMaterial(product.material || '100% Combed Organic Cotton');
     setEditFit(product.fit || 'Oversized Drop-Shoulder');
-    setEditSizes(Array.isArray(product.sizes) && product.sizes.length > 0 ? product.sizes : ['S', 'M', 'L', 'XL', 'XXL']);
+    setEditSizes(Array.isArray(product.sizes) && product.sizes.length > 0 ? product.sizes : ['S', 'M', 'L', 'XL', 'XXL', '4XL']);
     
     // Parse all available colors
     const rawColors = Array.isArray(product.colors) && product.colors.length > 0
@@ -1884,7 +1884,7 @@ export function AdminDashboard({
     router.refresh();
   };
 
-  const formatPrice = (amt) => `₦${Number(amt || 0).toLocaleString()}`;
+  const formatPrice = (amt) => '\u20A6' + Number(amt || 0).toLocaleString();
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">

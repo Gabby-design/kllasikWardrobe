@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Heart, Plus, ArrowRight, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Heart, Plus, ArrowRight, Sparkles, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useWishlistStore } from '../store/wishlistStore';
 import toast from 'react-hot-toast';
@@ -56,6 +56,14 @@ function CardImageDisplay({
           }`} 
         />
       </button>
+
+      {/* Bottom-Right: Circular white eye detail affordance */}
+      <span
+        aria-hidden="true"
+        className="absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 w-8 h-8 rounded-full bg-white/95 shadow-[0_2px_8px_rgba(0,0,0,0.12)] flex items-center justify-center text-[#7C3AED] z-30 pointer-events-none"
+      >
+        <Eye className="w-4 h-4" />
+      </span>
 
       {/* Out of Stock Overlay */}
       {isSoldOut && (
@@ -293,7 +301,7 @@ export function ProductGrid({
           </div>
         ) : (
           /* Product Grid: 2-column phone (<640px), 3-column tablet (640-1024px), 4-column desktop (>1024px) */
-          <div className="grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 auto-rows-fr gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
             {filteredProducts.map((product) => {
               const currentImage = getCardImage ? getCardImage(product) : product.image;
               const availableSizes = Array.isArray(product.sizes) && product.sizes.length > 0 ? product.sizes : ['M', 'L', 'XL'];
@@ -319,7 +327,7 @@ export function ProductGrid({
                 <div
                   key={product.id}
                   onClick={handleOpenDetails}
-                  className="bg-white rounded-[24px] p-3 sm:p-3.5 shadow-[0_8px_24px_rgba(17,17,17,0.06)] hover:shadow-[0_12px_32px_rgba(17,17,17,0.1)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between cursor-pointer group touch-pan-y"
+                  className="h-full bg-white rounded-[24px] p-3 sm:p-3.5 shadow-[0_8px_24px_rgba(17,17,17,0.06)] hover:shadow-[0_12px_32px_rgba(17,17,17,0.1)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between cursor-pointer group touch-pan-y"
                 >
                   
                   {/* Top: Image sits in a grey (#EDEDEF) rounded box with 20px radius, aspect ratio ~4:5 */}
@@ -380,9 +388,9 @@ export function ProductGrid({
                     {/* Size Chips & Colour Swatches Row */}
                     <div className="flex items-center justify-between gap-1 mb-2.5">
                       
-                      {/* Size Chips: S, M, L, XL, XXL with unavailable sizes greyed out */}
+                      {/* Size Chips: S, M, L, XL, XXL, 4XL with unavailable sizes greyed out */}
                       <div className="flex items-center gap-1 overflow-x-auto scrollbar-none py-0.5">
-                        {['S', 'M', 'L', 'XL', 'XXL'].map((size) => {
+                        {['S', 'M', 'L', 'XL', 'XXL', '4XL'].map((size) => {
                           const isAvailable = availableSizes.includes(size);
                           const isSelected = currentSize === size && isAvailable;
 

@@ -1,5 +1,12 @@
 # CHANGELOG — kllasikWardrobe-1
 
+## 2026-12-09 — Prevent Duplicate Admin Product Keys
+
+- **Symptom:** React reported duplicate child key `kwt-custom-638623` in the admin catalog grid.
+- **Root Cause:** `createProductAction` generated IDs from only the last six digits of `Date.now()`, allowing collisions for products created close together and when the truncated timestamp repeated.
+- **Fix & Regression Coverage:** Generated custom product IDs now use Node's `randomUUID()`; `scripts/test-product-sync.mjs` asserts the ID generator uses UUIDs.
+- **Verification:** `node scripts/test-product-sync.mjs` and `npm run build`.
+
 ## 2026-12-03 — Scheduled Discounts (Per-Product & All-Products)
 
 - **PRD & Plan:** Added [prd-scheduled-discounts.md](./docs/ai/prd/prd-scheduled-discounts.md) and [scheduled-discounts.md](./docs/ai/plans/active/scheduled-discounts.md).

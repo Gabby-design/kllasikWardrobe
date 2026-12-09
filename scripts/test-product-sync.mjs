@@ -1,6 +1,7 @@
 // scripts/test-product-sync.mjs
 // Test suite for server-authoritative product sync, database validation, and storage purging
 import assert from 'assert';
+import { readFile } from 'node:fs/promises';
 
 // 1. Setup Global Mock Browser Environment
 const memoryStore = new Map();
@@ -114,5 +115,21 @@ assert.doesNotThrow(() => {
   });
 });
 console.log('PASS: data: and blob: URLs strictly rejected, valid URLs accepted');
+
+// Custom product IDs must not collide when products are created close together.
+console.log('\n[TEST 6] Custom product IDs use collision-resistant generation');
+const adminProductsAction = await readFile(
+  new URL('../app/actions/adminProducts.js', import.meta.url),
+  'utf8'
+);
+assert.ok(
+  /import\s+\{\s*randomUUID\s*\}\s+from\s+'node:crypto'/.test(adminProductsAction),
+  'Admin product action must import randomUUID from node:crypto'
+);
+assert.ok(
+  /`kwt-custom-\$\{randomUUID\(\)\}`/.test(adminProductsAction),
+  'Generated custom product IDs must use randomUUID'
+);
+console.log('PASS: Custom product IDs use randomUUID');
 
 console.log('\nALL PRODUCT SYNC TESTS PASSED SUCCESSFULLY.');

@@ -1,5 +1,6 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { put } from '@vercel/blob';
 import { checkAdminSession } from './adminAuth.js';
@@ -41,7 +42,7 @@ export async function createProductAction(productData) {
       return { success: false, error: 'Product title and price are required' };
     }
 
-    const id = productData.id || `kwt-custom-${Date.now().toString().slice(-6)}`;
+    const id = productData.id || `kwt-custom-${randomUUID()}`;
     const gallery = Array.isArray(productData.gallery) && productData.gallery.length > 0
       ? productData.gallery
       : [productData.image?.trim() || '/images/hero-tee-black.png'];

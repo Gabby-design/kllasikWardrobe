@@ -257,5 +257,11 @@ test('global stylesheet starts with valid Tailwind directives', () => {
   assert.doesNotMatch(stylesheet, /^contuine@tailwind base;/);
 });
 
+test('ProductGrid gives duplicate color names unique swatch keys', () => {
+  const productGrid = fs.readFileSync(path.resolve(process.cwd(), 'src/components/ProductGrid.jsx'), 'utf8');
+  assert.match(productGrid, /product\.colors\.map\(\(color, colorIndex\) =>/);
+  assert.match(productGrid, /key=\{`\$\{color\.name\}-\$\{colorIndex\}`\}/);
+});
+
 console.log(`\nDiscount test summary: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

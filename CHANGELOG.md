@@ -1,5 +1,12 @@
 # CHANGELOG — kllasikWardrobe-1
 
+## 2026-12-09 — Prevent Duplicate Product Color Swatch Keys
+
+- **Symptom:** React reported duplicate child key `Obsidian Black` in public product color swatches.
+- **Root Cause:** `ProductGrid` used color names as React keys, but product data can contain duplicate names.
+- **Fix & Regression Coverage:** Swatch keys now combine the color name and its index; `scripts/test-discounts.mjs` verifies the mapping uses unique keys while leaving selection values unchanged.
+- **Verification:** `node scripts/test-discounts.mjs` and `npm run build`.
+
 ## 2026-12-09 — Prevent Duplicate Admin Product Keys
 
 - **Symptom:** React reported duplicate child key `kwt-custom-638623` in the admin catalog grid.

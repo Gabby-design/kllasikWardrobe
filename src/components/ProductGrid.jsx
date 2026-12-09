@@ -430,11 +430,11 @@ export function ProductGrid({
                       {/* Colour Swatches with purple ring when selected */}
                       {product.colors && product.colors.length > 0 && (
                         <div className="flex items-center gap-1.5 flex-shrink-0">
-                          {product.colors.map((color) => {
+                          {product.colors.map((color, colorIndex) => {
                             const isSelected = currentColor === color.name;
                             return (
                               <button
-                                key={color.name}
+                                key={`${color.name}-${colorIndex}`}
                                 type="button"
                                 title={color.name}
                                 onClick={(e) => {
